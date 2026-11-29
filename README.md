@@ -1,28 +1,35 @@
-# UniSignal v2 (staging, not yet connected)
-This is a proposed replacement for the public demo. Do not replace the live
-index.html until integration and moderation tests pass.
+# UniSignal KCL
+Public beta for King's College London: https://milotundo07.github.io/unisignal-uk/
 
-1. Create a Supabase project in a suitable region. Run schema.sql once in its SQL editor.
-2. Set Auth email confirmation ON. Configure a custom SMTP provider able to
-   deliver to academic addresses. Set both confirmation and magic-link email
-   templates to contain {{ .Token }} (numeric code); set Site URL to the
-   GitHub Pages URL. Configure appropriate email and signup rate limits.
-3. Put the project URL and *public publishable/anon* key in config.js;
-   never use a service-role key. Upload index.html and config.js together.
-4. Sign in with the owner's account; add its auth user ID to unisignal.admins
-   using SQL editor. Never expose an admin role in front-end code.
-5. Test with separate verified academic addresses; confirm pending reviews
-   cannot be read publicly, anonymous users cannot submit or moderate,
-   nonacademic users cannot submit, approved reviews appear in another
-   browser, reports can be resolved, and authors can withdraw their reviews.
-6. Before broad release, complete privacy notice, abuse and non-student takedown
-   channel, retention/deletion, accessibility and security review.
+The directory contains real staff and modules, with links to official listings.
+No fake reviews. Visitors create private guest sessions automatically when they
+submit a review or report; no registration, email, or password is required.
+Reviews are unverified and pending until a moderator approves them.
 
-Academic email verification shows mailbox control, not student enrolment or
-affiliation with a specific university. Moderation is manual, not truth verification.
-No marks are collected or displayed. Users' email and UUID never appear in the
-public RPC. The staged public HTML has no fictional ratings.
+## Database setup
+For a fresh Supabase project, run schema.sql then guest-migration.sql. Enable
+anonymous sign-ins in Authentication > Sign In / Providers. Place only the
+public project URL and publishable key in config.js. Never publish privileged
+keys or passwords. Both migrations are already applied to the live project.
 
-Official references:
-https://supabase.com/docs/guides/auth/auth-smtp
-https://supabase.com/docs/guides/auth/auth-email-templates
+## Owner moderation
+In the Supabase SQL editor, inspect submissions:
+```sql
+select id, profile, review, status, created_at
+from unisignal.reviews where status = 'pending' order by created_at;
+```
+After checking a genuine review, approve it by ID:
+```sql
+update unisignal.reviews set status='approved', moderated_at=now()
+where id = 'REPLACE_WITH_REVIEW_UUID' and status='pending';
+```
+For rejection, use status='rejected'. The app only exposes approved KCL reviews.
+The moderator can also inspect unisignal.reports. An authenticated moderator UI
+exists behind a private admin allowlist; no guest is granted admin by default.
+
+## Before broad release
+Anonymous submissions cannot confirm student status. One review per profile per
+guest and five per day per guest are enforced; clearing browser data may create
+a new guest. Add invisible CAPTCHA, review signup rate limits, provide a public
+takedown/contact route, and complete privacy, retention and accessibility checks.
+Guest review history is tied to the submitting browser session.
